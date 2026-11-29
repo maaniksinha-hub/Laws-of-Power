@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "48: Laws of Power (Design Team)",
+  "name": "48: Laws of Power (VP Edition)",
   "short_name": "48",
-  "description": "Join a product design team. Swipe to choose. Every decision makes a rival. Every alliance has a price.",
+  "description": "You are the VP of Design. Someone is redrawing the org chart. Swipe to choose. Make sure your name is on it.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

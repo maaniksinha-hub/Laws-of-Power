@@ -17,27 +17,33 @@ test('every echo belongs to a real event, has a valid condition and a short line
     assert.ok(EVENTS[id].echo, `${id} echo merged into the event`);
     for (const e of list) { assert.ok(e.text.length > 20 && e.text.length < 140, `${id} echo length`); assert.doesNotThrow(() => check(e.when, fresh())); }
   }
-  assert.ok(Object.keys(ECHOES).length >= 20);
+  assert.deepEqual(Object.keys(ECHOES).sort(), ['v_charter_meeting', 'v_follow_up', 'v_key_question', 'v_meet_vikram']);
 });
 
 test('an echo appears only when the earlier decision happened', () => {
   const s = fresh();
-  assert.equal(echoText(s, EVENTS.rumour_meeting), '');
-  s.choices.varen_guard = 'right';
-  assert.match(echoText(s, EVENTS.rumour_meeting), /Design Systems team/);
-  s.choices.varen_guard = 'left';
-  assert.equal(echoText(s, EVENTS.rumour_meeting), '');
+  assert.equal(echoText(s, EVENTS.v_follow_up), '');
+  s.choices.v_phone_brief = 'right'; s.played.v_phone_brief = 1;
+  assert.match(echoText(s, EVENTS.v_follow_up), /one-page summary/);
+  s.choices.v_phone_brief = 'left';
+  assert.equal(echoText(s, EVENTS.v_follow_up), '');
+  // flag-based echoes
+  assert.equal(echoText(s, EVENTS.v_meet_vikram), '');
+  s.flags.vague_assurance = true; assert.match(echoText(s, EVENTS.v_meet_vikram), /reports to/);
+  assert.equal(echoText(s, EVENTS.v_key_question), ''); s.flags.hr_glimpse = true; assert.match(echoText(s, EVENTS.v_key_question), /HR/);
+  assert.equal(echoText(s, EVENTS.v_charter_meeting), ''); s.flags.case_built = true; assert.match(echoText(s, EVENTS.v_charter_meeting), /numbers/);
 });
 
 test('expressions follow hidden state, and a mask slips before it breaks', () => {
   const s = fresh();
-  assert.equal(expression(s, 'varen'), 'warm', 'masked and calm: a friendly face');
-  s.chars.varen.resent = 40; assert.equal(expression(s, 'varen'), 'slip', 'mask slipping');
-  s.chars.varen.resent = 85; assert.ok(['hostile', 'wary'].includes(expression(s, 'varen')), 'mask gone');
-  s.chars.varen.agendaKnown = true; s.chars.varen.resent = 0; s.chars.varen.trust = 5; s.chars.varen.suspicion = 0;
-  assert.ok(['wary', 'neutral'].includes(expression(s, 'varen')));
-  s.chars.varen.status = 'exiled'; assert.equal(expression(s, 'varen'), 'neutral');
+  assert.equal(expression(s, 'vask'), 'warm', 'masked and calm: a friendly face');
+  s.chars.vask.resent = 40; assert.equal(expression(s, 'vask'), 'slip', 'mask slipping');
+  s.chars.vask.resent = 85; assert.ok(['hostile', 'wary'].includes(expression(s, 'vask')), 'mask gone');
+  s.chars.vask.agendaKnown = true; s.chars.vask.resent = 0; s.chars.vask.trust = 5; s.chars.vask.suspicion = 0;
+  assert.ok(['wary', 'neutral'].includes(expression(s, 'vask')));
+  s.chars.vask.status = 'exiled'; assert.equal(expression(s, 'vask'), 'neutral');
   assert.equal(expression(s, 'ysolde'), 'neutral', 'a neutral mask does not smile');
+  assert.equal(expression(s, 'dorne'), 'warm', 'Karan\'s warm mask smiles');
 });
 
 test('portraits render every expression, face shape and scene without breaking', () => {
@@ -63,22 +69,25 @@ test('the reign records a meter trace for the summary timeline', () => {
   assert.ok(s.trace.every(r => r.length === 5 && r.slice(1).every(v => v >= 0 && v <= 100)));
 });
 
-test('the daily court is the same reign for everyone on the same day, and differs between days', () => {
-  const sig = seed => { const s = newReign({ reigns: 0 }, { seed, background: 'minor_noble' }); return JSON.stringify([s.objective.id, s.chars.varen.variant, s.params.culprit, s.chars.kovane.variant]); };
+test('the daily career is the same reign for everyone on the same day, and differs between days', () => {
+  const sig = seed => { const s = newReign({ reigns: 0 }, { seed, background: 'transformer' }); return JSON.stringify([s.objective.id, s.chars.varen.variant, s.chars.vask.variant, s.chars.kovane.variant]); };
   assert.equal(sig('daily-2026-10-20'), sig('daily-2026-10-20'));
   const set = new Set(['2026-10-20', '2026-10-21', '2026-10-22', '2026-10-23', '2026-10-24', '2026-10-25'].map(d => sig(`daily-${d}`)));
   assert.ok(set.size >= 3);
 });
 
-test('hint dots default on, and new content is reachable by the weighted deck', () => {
+test('hint dots default on, and the new VP content is in the deck', () => {
   assert.equal(DEFAULT_SETTINGS.hintDots, true);
-  assert.ok(Object.keys(EVENTS).length >= 65);
-  for (const id of ['council_seat', 'hunger_march', 'heir_tutor', 'isaura_tea', 'treasury_audit']) assert.ok(EVENTS[id]);
+  assert.ok(Object.keys(EVENTS).length >= 80);
+  for (const id of ['v_candidate_news', 'v_key_question', 'v_charter_meeting', 'v_final_call', 'v_routine_inbox']) assert.ok(EVENTS[id]);
 });
 
-test('tutoring the heir changes how the succession plays out', () => {
-  const mk = tutor => { const s = fresh('succ'); s.turn = 31; if (tutor) s.flags.tutor_heir = true; s.current = { id: 'king_death' }; const before = s.meters.loyalty; choose(s, 'right'); return s.meters.loyalty - before; };
-  assert.ok(mk(true) > mk(false));
+test('the story spine is stored as urgent, story or fallback scenes in the right weeks', () => {
+  const spine = ['v_candidate_news', 'v_vision_call', 'v_deck_review', 'v_invite_moved', 'v_phone_brief', 'v_follow_up', 'v_meet_vikram', 'v_key_question', 'v_charter_meeting', 'v_final_call'];
+  for (const id of spine) assert.ok(EVENTS[id].urgent && EVENTS[id].once, `${id} is a once-only urgent scene`);
+  assert.deepEqual(EVENTS.v_candidate_news.when.turn, [1, 2]);
+  assert.ok(EVENTS.v_final_call.when.turn[1] <= 30);
+  assert.equal(Object.values(EVENTS).filter(e => e.fallback).length, 3);
 });
 
 test('card text starts with a capital letter even when it opens with the address word', () => {

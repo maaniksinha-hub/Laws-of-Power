@@ -79,8 +79,8 @@ await step('new reign dialog lists backgrounds; locked ones are disabled', async
   await page.click('#btn-new');
   assert.ok(await visible(page, '#dlg'));
   assert.equal(await page.locator('input[name=bg]').count(), 6);
-  assert.ok(await page.locator('input[name=bg][value=grey_pawn]').isDisabled());
-  assert.ok(!(await page.locator('input[name=bg][value=minor_noble]').isDisabled()));
+  assert.ok(await page.locator('input[name=bg][value=sponsors_pick]').isDisabled());
+  assert.ok(!(await page.locator('input[name=bg][value=transformer]').isDisabled()));
   await shot(page, '02-newreign');
 });
 
@@ -88,12 +88,12 @@ await step('begin a reign: card, four meters, two choices, objective strip', asy
   await page.click('[data-action=begin-reign]');
   await page.waitForSelector('#card:not([hidden])');
   assert.equal(await page.locator('.meter').count(), 4);
-  assert.match(await page.textContent('#card-title'), /FIRST DAY/i);
+  assert.match(await page.textContent('#card-title'), /MIGHT NOT REPORT/i);
   assert.ok((await page.textContent('#label-left')).length > 3); assert.ok((await page.textContent('#label-right')).length > 3);
   assert.ok(await visible(page, '#objective-btn'));
   assert.match(await page.textContent('#card-via .via'), /(Mon|Tue|Wed|Thu|Fri) \d{1,2}:\d\d/, 'card shows where and when it arrived');
   assert.ok(!(await page.textContent('#card-via .via')).includes('undefined'));
-  for (const n of ['Influence', 'Reputation', 'Team trust', 'Capacity']) assert.ok(await page.locator(`.meter[aria-label="${n}"]`).count());
+  for (const n of ['Authority', 'Reputation', 'Team trust', 'Capacity']) assert.ok(await page.locator(`.meter[aria-label="${n}"]`).count());
   await shot(page, '03-card');
 });
 
@@ -176,7 +176,7 @@ await step('progress survives a refresh (Continue restores turn, meters and pend
 });
 
 await step('panels: dossier, chronicle, objective, menu, codex, settings open and close', async () => {
-  await page.click('#btn-dossier'); assert.ok((await page.textContent('#dlg-body')).includes('Tom Becker'));
+  await page.click('#btn-dossier'); assert.ok((await page.textContent('#dlg-body')).includes('Rohan Mehta'));
   assert.ok(!(await page.textContent('#dlg-body')).includes('Secret goal:</b> Tom'), 'hidden agenda stays hidden');
   assert.match(await page.textContent('#dlg-body'), /Secret goal:\s*Unknown/);
   await shot(page, '05-dossier');
@@ -186,7 +186,7 @@ await step('panels: dossier, chronicle, objective, menu, codex, settings open an
   await page.click('#btn-menu'); await page.click('[data-action=open-panel][data-panel=codex]');
   assert.ok(await visible(page, '#dlg-back'));
   assert.match(await page.textContent('#dlg-body'), /laws found/);
-  await page.click('[data-tab=characters]'); assert.match(await page.textContent('#dlg-body'), /Tom Becker/);
+  await page.click('[data-tab=characters]'); assert.match(await page.textContent('#dlg-body'), /Rohan Mehta/);
   await page.click('[data-tab=endings]'); await page.click('[data-tab=achievements]'); await page.click('[data-tab=unlocks]');
   await shot(page, '06-codex');
   await page.click('#dlg-back'); assert.match(await page.textContent('#dlg-title'), /Paused/);
@@ -199,7 +199,7 @@ await step('settings: toggles persist; exact values option shows numbers', async
   await page.locator('[data-setting=showValues]').check();
   await page.locator('[data-setting=sound]').uncheck();
   await page.selectOption('[data-setting=motion]', 'reduce');
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('design.settings')));
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('vp.settings')));
   assert.deepEqual([saved.showValues, saved.sound, saved.motion], [true, false, 'reduce']);
   assert.equal(await page.evaluate(() => document.documentElement.dataset.motion), 'reduce');
   await page.click('#dlg-close');
@@ -210,15 +210,15 @@ await step('erase-all requires explicit confirmation (cancel keeps data, confirm
   await page.click('#btn-menu'); await page.click('[data-panel=settings]');
   await page.click('[data-action=erase-all]'); assert.ok(await visible(page, '#dlg-confirm'));
   await page.click('#confirm-cancel');
-  assert.ok(await page.evaluate(() => !!localStorage.getItem('design.save')), 'cancel keeps the save');
+  assert.ok(await page.evaluate(() => !!localStorage.getItem('vp.save')), 'cancel keeps the save');
   await page.click('[data-action=erase-all]'); await page.click('#confirm-ok');
   await page.waitForSelector('#screen-title:not([hidden])');
-  assert.ok(await page.evaluate(() => !localStorage.getItem('design.save') && !localStorage.getItem('design.meta')));
+  assert.ok(await page.evaluate(() => !localStorage.getItem('vp.save') && !localStorage.getItem('vp.meta')));
   assert.ok(!(await visible(page, '#btn-continue-reign')));
 });
 
 await step('corrupted save is ignored with a notice, and the game still starts', async () => {
-  await page.evaluate(() => localStorage.setItem('design.save', '{broken'));
+  await page.evaluate(() => localStorage.setItem('vp.save', '{broken'));
   await page.reload(); await page.waitForSelector('#screen-title:not([hidden])');
   assert.match(await page.textContent('#title-notice'), /could not read/);
   assert.ok(!(await visible(page, '#btn-continue-reign')));
@@ -267,7 +267,7 @@ await step('complete reigns through the UI reach a summary screen (several seeds
     const text = await page.textContent('#screen-summary');
     for (const need of ['Weeks you lasted', 'Your secret goal', 'Friends and enemies', 'Your style']) assert.ok(text.includes(need) || text.toLowerCase().includes(need.toLowerCase()), `summary mentions ${need}`);
     if (seed === 'ui1') await shot(page, '07-summary');
-    assert.ok(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('design.meta')).endings).length >= 1), 'ending recorded in meta');
+    assert.ok(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('vp.meta')).endings).length >= 1), 'ending recorded in meta');
   }
   assert.deepEqual(page.errs.filter(e => !/corrupt|broken/i.test(e)), []);
 });
@@ -275,7 +275,7 @@ await step('complete reigns through the UI reach a summary screen (several seeds
 await step('summary shows the meter timeline and a share button', async () => {
   await page.evaluate(() => localStorage.clear());
   await startReign(page, '?seed=ui9'); await reduceMotion(page);
-  await page.evaluate(() => { const s = __lop.state; s.forcedEnding = 'negotiated_exit'; });
+  await page.evaluate(() => { const s = __lop.state; s.forcedEnding = 'legacy_builder'; });
   await page.click('#btn-left'); await waitResult(page); await page.waitForTimeout(280); await page.click('#btn-next');
   await page.waitForSelector('#screen-summary:not([hidden])');
   assert.ok(await visible(page, '#btn-sum-share'));
@@ -354,14 +354,14 @@ await step('PWA: manifest and icons load, service worker installs, the game star
     const cached = (await (await caches.open(keys[0])).keys()).length;
     return { name: man.name, display: man.display, icons, active: !!reg.active, keys, cached, theme: document.querySelector('meta[name=theme-color]').content };
   });
-  assert.equal(m.name, '48: Laws of Power (Design Team)'); assert.equal(m.display, 'fullscreen'); assert.deepEqual(m.icons, [200, 200, 200, 200]);
+  assert.equal(m.name, '48: Laws of Power (VP Edition)'); assert.equal(m.display, 'fullscreen'); assert.deepEqual(m.icons, [200, 200, 200, 200]);
   assert.ok(m.active && m.keys.length === 1 && m.cached >= 40, `precached ${m.cached} files`);
   await p.ctx.setOffline(true);
   await p.reload();
   await p.waitForSelector('#btn-new');
   await p.click('#btn-new'); await p.click('[data-action=begin-reign]');
   await p.waitForSelector('#card:not([hidden])');
-  assert.match(await p.textContent('#card-title'), /FIRST DAY/i);
+  assert.match(await p.textContent('#card-title'), /MIGHT NOT REPORT/i);
   assert.ok(await p.evaluate(() => document.fonts.check('18px "Archivo"')), 'bundled font works offline');
   await p.click('#btn-left'); await waitResult(p);
   await p.ctx.setOffline(false);
@@ -395,7 +395,7 @@ await step('exit: title and pause menu both offer Exit game, progress is saved, 
   await p.click('[data-action=exit-game]');
   await p.waitForSelector('#dlg[open]');
   assert.match(await p.textContent('#dlg-body'), /saved/);
-  assert.ok(await p.evaluate(() => !!localStorage.getItem('design.save')), 'reign saved on exit');
+  assert.ok(await p.evaluate(() => !!localStorage.getItem('vp.save')), 'reign saved on exit');
   await p.click('[data-action=resume-from-exit]');
   assert.ok(!(await visible(p, '#dlg')));
   await p.ctx.close();
@@ -406,7 +406,7 @@ await step('immersive settings exist and are saved (full screen, keep awake, vib
   await p.goto(base); await p.click('#btn-settings');
   for (const k of ['autoFullscreen', 'keepAwake', 'vibrate']) assert.ok(await p.locator(`[data-setting=${k}]`).isChecked(), k);
   await p.locator('[data-setting=keepAwake]').uncheck();
-  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('design.settings')).keepAwake), false);
+  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('vp.settings')).keepAwake), false);
   await p.ctx.close();
 });
 

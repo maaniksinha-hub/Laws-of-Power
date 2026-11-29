@@ -21,24 +21,24 @@ test('relationship deltas add numerics and set booleans', () => {
   const s = fresh();
   applyRelFx(s, ['kovane', 'varen', { trust: 20, alliance: true, benefit: 40 }]);
   const r = getRel(s, 'varen', 'kovane');
-  assert.equal(r.trust, 35); assert.equal(r.alliance, true); assert.equal(r.benefit, 40);
+  assert.equal(r.trust, 20); assert.equal(r.alliance, true); assert.equal(r.benefit, 40);
   applyRelFx(s, ['varen', 'kovane', { trust: -200, alliance: false }]);
   assert.equal(r.trust, 0); assert.equal(r.alliance, false);
 });
 
 test('favouring one character makes their rivals resentful', () => {
   const s = fresh();
-  const before = s.chars.dorne.resent;
+  const before = s.chars.kovane.resent, susp = s.chars.kovane.suspicion;
   applyFx(s, { chars: { varen: { trust: 12 } } }, newReport(), { propagate: true });
-  assert.equal(s.chars.dorne.resent, before + 3);
-  assert.ok(s.chars.dorne.suspicion > 5);
+  assert.equal(s.chars.kovane.resent, before + 3);
+  assert.equal(s.chars.kovane.suspicion, susp + 2);
 });
 
 test('humiliating someone warms their enemies to you', () => {
   const s = fresh();
-  const before = s.chars.dorne.trust;
+  const before = s.chars.kovane.trust;
   applyFx(s, { chars: { varen: { resent: 15 } } }, newReport(), { propagate: true });
-  assert.equal(s.chars.dorne.trust, before + 3);
+  assert.equal(s.chars.kovane.trust, before + 3);
 });
 
 test('resentful characters with a shared grievance form hidden alliances', () => {
@@ -52,12 +52,14 @@ test('resentful characters with a shared grievance form hidden alliances', () =>
 
 test('rivals do not ally even when both resent the player', () => {
   const s = fresh();
-  s.chars.varen.resent = 70; s.chars.dorne.resent = 70;
+  s.chars.varen.resent = 70; s.chars.kovane.resent = 70;
+  assert.ok(getRel(s, 'varen', 'kovane').rivalry < 60, 'seed rivalry is below the hard limit');
+  getRel(s, 'varen', 'kovane').rivalry = 70;
   updateAlliances(s);
-  assert.ok(!getRel(s, 'varen', 'dorne').alliance);
+  assert.ok(!getRel(s, 'varen', 'kovane').alliance);
 });
 
-test('leaving court dissolves alliances and counts as no ally/enemy', () => {
+test('leaving the team dissolves alliances and counts as no ally/enemy', () => {
   const s = fresh();
   s.chars.kovane.trust = 80; s.chars.kovane.resent = 0;
   assert.ok(isAlly(s, 'kovane'));
@@ -96,11 +98,12 @@ test('dead or exiled characters never speak again', () => {
 
 test('attitude: masked characters look friendly until their agenda is known or the mask slips', () => {
   const s = fresh();
-  s.chars.varen.trust = 5; s.chars.varen.resent = 40;
-  assert.equal(attitude(s, 'varen').label, 'Devoted');
-  s.chars.varen.agendaKnown = true; assert.notEqual(attitude(s, 'varen').label, 'Devoted');
-  s.chars.varen.agendaKnown = false; s.chars.varen.resent = 90; assert.notEqual(attitude(s, 'varen').label, 'Devoted');
-  s.chars.varen.status = 'exiled'; assert.equal(attitude(s, 'varen').label, 'Left the company');
+  s.chars.vask.trust = 5; s.chars.vask.resent = 40;
+  assert.equal(attitude(s, 'vask').label, 'Warm');
+  assert.ok(attitude(s, 'vask').masked);
+  s.chars.vask.agendaKnown = true; assert.notEqual(attitude(s, 'vask').label, 'Warm');
+  s.chars.vask.agendaKnown = false; s.chars.vask.resent = 90; assert.notEqual(attitude(s, 'vask').label, 'Warm');
+  s.chars.vask.status = 'exiled'; assert.equal(attitude(s, 'vask').label, 'Left the company');
 });
 
 // ---- secrets
@@ -116,33 +119,36 @@ test('revealing a secret is idempotent and marks agendas as known', () => {
 
 test('revealing a two-person secret makes their hidden tie visible', () => {
   const s = fresh();
-  assert.ok(!getRel(s, 'varen', 'ysolde').public);
-  getRel(s, 'varen', 'kovane').alliance = true;
-  revealSecret(s, 'varen_kovane_pact');
-  assert.ok(getRel(s, 'varen', 'kovane').allianceKnown);
+  assert.ok(!getRel(s, 'quill', 'ysolde').public);
+  getRel(s, 'quill', 'ysolde').alliance = true;
+  revealSecret(s, 'calendar_leak');
+  assert.ok(getRel(s, 'quill', 'ysolde').public);
+  assert.ok(getRel(s, 'quill', 'ysolde').allianceKnown);
 });
 
 test('exposing needs a known secret; credible with evidence, backfires without', () => {
   const a = fresh();
-  assert.equal(exposeSecret(a, 'varen_kovane_pact'), null, 'cannot expose an unknown secret');
-  revealSecret(a, 'varen_kovane_pact');
-  const rep = a.meters.reputation;
-  assert.equal(exposeSecret(a, 'varen_kovane_pact'), false);
+  assert.equal(exposeSecret(a, 'newcomer_offer'), null, 'cannot expose an unknown secret');
+  revealSecret(a, 'newcomer_offer');
+  const rep = a.meters.reputation, resent = a.chars.vask.resent;
+  assert.equal(exposeSecret(a, 'newcomer_offer'), false);
   assert.ok(a.meters.reputation < rep, 'backfire hurts reputation');
-  assert.equal(a.chars.varen.status, 'court');
-  assert.equal(exposeSecret(a, 'varen_kovane_pact'), null, 'cannot be exposed twice');
+  assert.equal(a.chars.vask.resent, resent + 20);
+  assert.equal(a.chars.vask.status, 'court');
+  assert.equal(exposeSecret(a, 'newcomer_offer'), null, 'cannot be exposed twice');
 
   const b = fresh();
-  revealSecret(b, 'varen_kovane_pact'); b.flags.evidence_varen_kovane_pact = true;
-  assert.equal(exposeSecret(b, 'varen_kovane_pact'), true);
-  assert.equal(b.chars.varen.status, 'exiled');
-  assert.ok(b.flags.conspiracy_exposed); assert.equal(b.stats.conspiracies, 1);
+  revealSecret(b, 'newcomer_offer'); b.flags.evidence_newcomer_offer = true;
+  const brep = b.meters.reputation, bres = b.chars.vask.resent;
+  assert.equal(exposeSecret(b, 'newcomer_offer'), true);
+  assert.equal(b.meters.reputation, brep + 3);
+  assert.equal(b.chars.vask.resent, bres + 15);
+  assert.ok(b.flags.offer_exposed);
 });
 
-test('the fallout of an exposure depends on who benefits: Dorne exposed hurts her, hearsay hurts you', () => {
-  const s = fresh(); revealSecret(s, 'dorne_vask_funds'); s.flags.evidence_dorne_vask_funds = true;
-  exposeSecret(s, 'dorne_vask_funds');
-  assert.equal(s.chars.dorne.status, 'exiled'); assert.ok(s.flags.dorne_disgraced);
+test('a secret without an evidence rule is always credible', () => {
+  const s = fresh(); revealSecret(s, 'hr_role_band');
+  assert.equal(exposeSecret(s, 'hr_role_band'), true);
 });
 
 test('pseudo-ids resolve against the reign ($culprit, $topEnemy)', () => {

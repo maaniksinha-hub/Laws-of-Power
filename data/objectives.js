@@ -1,68 +1,62 @@
-// Secret objectives. One is assigned at the start of each reign.
+// Secret objectives. One is assigned at the start of each career.
 // `steps` are condition lists; the objective is done when every step holds. `final: true` objectives are only
-// locked in when the reign ends (the state must still hold then). `fail` locks the objective as failed.
-// `pool` entries choose a random `target` character (optionally gated by a condition).
+// locked in when the career ends (the state must still hold then). `fail` locks the objective as failed.
 
 export const OBJECTIVES = [
   {
-    id: 'influence', title: 'The Designer Nobody Can Skip', brief: 'Become the designer the PM cannot ship without.',
-    themes: ['ambition', 'fear'], final: true,
-    steps: [
-      { label: 'Reach Design Lead or higher', when: { rank: [3, null] } },
-      { label: 'Keep your influence above 65', when: { meter: { auth: [65, null] } } },
-      { label: 'Keep at least two real allies', when: { allies: [2, null] } },
-    ],
-  },
-  {
-    id: 'conspiracy', title: 'Who Changed the Results', brief: 'Find out who is working against Design in secret.',
-    themes: ['secrets', 'rivalry'],
-    steps: [{ label: 'Expose the plan', when: { flags: ['conspiracy_exposed'] } }],
-  },
-  {
-    id: 'remove', title: 'An Empty Desk', brief: 'Get {target} out of the design org.',
-    themes: ['rivalry', 'revenge'],
-    pool: [{ id: 'dorne' }, { id: 'vask' }, { id: 'varen', when: { flags: ['varen_schemer'] } }],
-    steps: [{ label: '{target} leaves the team', when: { char: { $target: { status: 'gone' } } } }],
-  },
-  {
-    id: 'alliances', title: 'Friends Worth Having', brief: 'Win three true allies on the team.',
-    themes: ['alliance', 'loyalty'], final: true,
-    steps: [{ label: 'Three trusted allies at work', when: { allies: [3, null] } }],
-  },
-  {
-    id: 'rich_trusted', title: 'Save the Design System', brief: 'Get a big enough team to protect the design system, without losing trust.',
-    themes: ['scarcity', 'reputation'], final: true,
-    steps: [
-      { label: 'Capacity above 70', when: { meter: { res: [70, null] } } },
-      { label: 'Team trust at least 45', when: { meter: { loy: [45, null] } } },
-      { label: 'Reputation at least 45', when: { meter: { rep: [45, null] } } },
-    ],
-  },
-  {
-    id: 'clean', title: 'Clean Hands', brief: 'Last 25 weeks without a colleague turning on you.',
-    themes: ['loyalty', 'secrets'],
-    steps: [
-      { label: 'Reach week 26', when: { turn: [26, null] } },
-      { label: 'Nobody turns on you', when: { stat: { betrayals: [null, 0] } } },
-    ],
-    fail: { stat: { betrayals: [1, null] } },
-  },
-  {
-    id: 'summit', title: 'The Seat at the Table', brief: 'Reach the top design job and keep a good name, so Design gets a seat in strategy meetings.',
+    id: 'enterprise', title: 'The Whole Charter', brief: 'End up as the owner of Design across the firm.',
     themes: ['ambition', 'reputation'], final: true,
     steps: [
-      { label: 'Become Acting Head of Design', when: { rank: [4, null] } },
+      { label: 'Win the overall Design charter', when: { flags: ['charter_overall'] } },
+      { label: 'Keep Authority above 50', when: { meter: { auth: [50, null] } } },
+    ],
+  },
+  {
+    id: 'read_rohan', title: 'What Does Rohan Want?', brief: 'Find out how Rohan really sees the Design structure.',
+    themes: ['secrets', 'negotiation'],
+    steps: [{ label: 'Learn his true plan', when: { secret: ['agenda_vask'] } }],
+  },
+  {
+    id: 'partner_vikram', title: 'A Partner, Not a Rival', brief: 'Make Vikram a real partner without giving up the charter.',
+    themes: ['rivalry', 'loyalty'], final: true,
+    steps: [
+      { label: 'Vikram trusts you', when: { char: { varen: { trust: [60, null] } } } },
+      { label: 'Keep Authority above 45', when: { meter: { auth: [45, null] } } },
+    ],
+  },
+  {
+    id: 'prove_it', title: 'Prove It With Numbers', brief: 'Tie Design to results the business can count.',
+    themes: ['reputation', 'opportunity'], final: true,
+    steps: [
+      { label: 'Earn four impact points', when: { stat: { impact: [4, null] } } },
       { label: 'Reputation at least 55', when: { meter: { rep: [55, null] } } },
     ],
   },
   {
-    id: 'agendas', title: 'What They Really Want', brief: 'Learn what three people at work really want.',
-    themes: ['secrets'],
-    steps: [{ label: 'Learn three secret goals', when: { agendas: [3, null] } }],
+    id: 'stay_calm', title: 'Never Look Worried', brief: 'Stay calm through every hard moment.',
+    themes: ['fear', 'timing'], final: true,
+    steps: [{ label: 'Calm points of four or more', when: { stat: { poise: [4, null] } } }],
+    fail: { stat: { poise: [null, -3] } },
   },
   {
-    id: 'unmask', title: 'The Silent Sponsor', brief: 'Find out which senior exec quietly backs you.',
+    id: 'twelve', title: 'Keep the Twelve', brief: 'Keep your team together and trusting through the change.',
+    themes: ['loyalty', 'scarcity'], final: true,
+    steps: [
+      { label: 'Team trust at least 60', when: { meter: { loy: [60, null] } } },
+      { label: 'Nobody on your team turns on you', when: { stat: { betrayals: [null, 0] } } },
+    ],
+  },
+  {
+    id: 'sponsor', title: 'The Silent Sponsor', brief: 'Find out which senior leader quietly backs you.',
     themes: ['secrets', 'opportunity'],
     steps: [{ label: 'Find the Silent Sponsor', when: { secret: ['veiled_hand_identity'] } }],
+  },
+  {
+    id: 'options', title: 'Know Your Market', brief: 'Keep a real outside option and still stay in control of your seat.',
+    themes: ['opportunity', 'timing'], final: true,
+    steps: [
+      { label: 'Take the outside call', when: { flags: ['external_offer'] } },
+      { label: 'Keep Authority above 45', when: { meter: { auth: [45, null] } } },
+    ],
   },
 ];

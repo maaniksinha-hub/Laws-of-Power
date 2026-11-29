@@ -4,6 +4,7 @@ import { KEYS, setStorage, clearAll, clearReign, loadMeta, loadReign, loadSettin
 import { createMeta, finishReign, recordProgress, isBackgroundUnlocked } from '../js/meta.js';
 import { BACKGROUNDS } from '../data/world.js';
 import { advance, choose } from '../js/gameEngine.js';
+import { revealSecret } from '../js/effects.js';
 import { SAVE_VERSION } from '../js/state.js';
 import { fresh, useMemoryStorage } from './helpers.js';
 
@@ -109,15 +110,26 @@ test('storage that throws (private mode) does not break saving or loading', () =
 
 test('meta: finishing a reign records the ending, objective and achievements, and unlocks backgrounds', () => {
   const meta = createMeta(); const s = fresh(6);
-  s.turn = 27; s.objective.status = 'done'; s.laws.law1 = 3; s.chars.varen.met = true; s.chars.varen.agendaKnown = true;
-  const fresh1 = finishReign(meta, s, 'legacy_survivor');
+  s.turn = 31; s.objective.status = 'done'; s.laws.law1 = 3; s.chars.varen.met = true; s.chars.varen.agendaKnown = true;
+  Object.assign(s.stats, { craft: 6, impact: 5, poise: 5, debt: 0 }); s.flags.asked_key_question = true;
+  const fresh1 = finishReign(meta, s, 'legacy_survivor').map(a => a.id);
   assert.equal(meta.reigns, 1); assert.equal(meta.endings.legacy_survivor, 1);
-  assert.ok(fresh1.some(a => a.id === 'first_reign')); assert.ok(fresh1.some(a => a.id === 'survive25'));
+  for (const id of ['first_reign', 'asked_plainly', 'clean_debt', 'craft_first', 'numbers_first', 'cool_head']) assert.ok(fresh1.includes(id), id);
+  for (const id of ['debt_bill', 'whole_charter', 'unmasked']) assert.ok(!fresh1.includes(id), `${id} must not be given`);
   assert.ok(meta.laws.law1); assert.ok(meta.agendas.varen);
   assert.equal(meta.objectivesDone[s.objective.id], 1);
-  assert.ok(isBackgroundUnlocked(meta, BACKGROUNDS.find(b => b.id === 'archivist')));
-  assert.ok(!isBackgroundUnlocked(meta, BACKGROUNDS.find(b => b.id === 'returned_exile')));
+  assert.ok(isBackgroundUnlocked(meta, BACKGROUNDS.find(b => b.id === 'well_briefed')), 'one finished career unlocks The Well Briefed');
+  assert.ok(!isBackgroundUnlocked(meta, BACKGROUNDS.find(b => b.id === 'comeback')));
+  assert.ok(!isBackgroundUnlocked(meta, BACKGROUNDS.find(b => b.id === 'sponsors_pick')));
   assert.equal(finishReign(meta, s, 'legacy_survivor').length, 0, 'achievements are only awarded once');
+});
+
+test('meta: finding the Silent Sponsor unlocks the Sponsor\'s Pick background', () => {
+  const meta = createMeta(); const s = fresh(6); s.turn = 31;
+  revealSecret(s, 'veiled_hand_identity');
+  const got = finishReign(meta, s, 'legacy_survivor').map(a => a.id);
+  assert.ok(got.includes('unmasked'));
+  assert.ok(isBackgroundUnlocked(meta, BACKGROUNDS.find(b => b.id === 'sponsors_pick')));
 });
 
 test('meta: recording progress twice does not double count law discoveries', () => {
@@ -126,9 +138,10 @@ test('meta: recording progress twice does not double count law discoveries', () 
   assert.equal(meta.laws.law5.count, 1);
 });
 
-test('achievements: three distinct objectives, three endings, clean reign', () => {
+test('achievements: three distinct objectives, three endings, design debt', () => {
   const meta = createMeta(); const s = fresh(7);
-  meta.objectivesDone = { a: 1, b: 1, c: 1 }; meta.endings = { x: 1, y: 1 }; s.turn = 41; s.stats.betrayals = 0;
+  meta.objectivesDone = { a: 1, b: 1, c: 1 }; meta.endings = { x: 1, y: 1 }; s.turn = 31; s.stats.debt = 10;
   const got = finishReign(meta, s, 'z').map(a => a.id);
-  for (const id of ['three_objectives', 'endings3', 'clean_reign']) assert.ok(got.includes(id), id);
+  for (const id of ['three_objectives', 'endings3', 'debt_bill']) assert.ok(got.includes(id), id);
+  assert.ok(!got.includes('clean_debt'), 'a career with design debt is not clean');
 });

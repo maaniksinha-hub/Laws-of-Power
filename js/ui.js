@@ -35,7 +35,7 @@ function stamp(ev, turn) {
 }
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning,' : h < 18 ? 'Good afternoon,' : 'Good evening,'; };
 const DOT_KEY = { auth: 'authority', rep: 'reputation', loy: 'loyalty', res: 'resources' };
-const quarter = turn => Math.min(4, Math.ceil(turn / 13));
+const quarter = turn => Math.min(4, Math.ceil(turn / 8));
 function viaHTML(ev, turn) {
   const v = CHANNELS[ev.via] || CHANNELS.meeting;
   return `<div class="via" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${VIA_ICON[v.icon] || VIA_ICON.meet}</svg><span>${v.label}</span><time>${stamp(ev, turn)}</time></div>`;

@@ -7,7 +7,7 @@ import { OBJECTIVES } from '../data/objectives.js';
 import { META_VERSION, createMeta } from './meta.js';
 import { SAVE_VERSION, newCharState } from './state.js';
 
-export const KEYS = { save: 'design.save', meta: 'design.meta', settings: 'design.settings' };
+export const KEYS = { save: 'vp.save', meta: 'vp.meta', settings: 'vp.settings' };
 export const DEFAULT_SETTINGS = { sound: true, motion: 'auto', showValues: false, hints: true, hintDots: true, autoFullscreen: true, keepAwake: true, vibrate: true };
 
 let store = null;

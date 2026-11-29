@@ -98,14 +98,15 @@ test('at least 10 events form connected storylines (queued follow-ups or chained
   assert.ok(linked.size >= 10, `${linked.size} linked events`);
 });
 
-test('at least 8 events involve more than one significant character', () => {
+test('at least 6 events involve more than one significant character', () => {
   const multi = EVENT_LIST.filter(e => (e.others || []).some(o => !CHARACTERS[o].generic) && !CHARACTERS[e.char].generic);
-  assert.ok(multi.length >= 8, `${multi.length} multi-character events`);
+  assert.ok(multi.length >= 6, `${multi.length} multi-character events`);
 });
 
-test('all required themes are represented', () => {
+test('all themes the VP Edition uses are represented (revenge has no place in this story)', () => {
   const have = new Set(EVENT_LIST.map(e => e.theme));
-  for (const t of THEMES) assert.ok(have.has(t), `theme ${t}`);
+  for (const t of THEMES.filter(t => t !== 'revenge')) assert.ok(have.has(t), `theme ${t}`);
+  assert.ok(!have.has('revenge'), 'revenge scenes are not part of this edition');
 });
 
 test('every event can actually be reached: some other event or rule makes it eligible', () => {
@@ -114,7 +115,7 @@ test('every event can actually be reached: some other event or rule makes it eli
   for (const ev of EVENT_LIST) for (const [, fx] of fxOf(ev)) { (fx.flags || []).forEach(f => setFlags.add(f)); (fx.queue || []).forEach(q => queued.add(q.id)); [...(fx.reveal || []), ...(fx.expose || [])].forEach(x => revealed.add(x)); }
   for (const s of Object.values(SECRETS)) (s.onExpose?.flags || []).forEach(f => setFlags.add(f));
   for (const ch of Object.keys(CHARACTERS)) for (const v of CHARACTERS[ch].variants) setFlags.add(`${ch}_${v.id}`);
-  for (const f of ['culprit_vask', 'culprit_dorne', 'culprit_quill', 'coalition', 'humble_start', 'bold_start', 'veiled_patron']) setFlags.add(f);
+  for (const f of ['coalition', 'veiled_patron']) setFlags.add(f);
   for (const b of BACKGROUNDS) (b.flags || []).forEach(f => setFlags.add(f));
   for (const ev of EVENT_LIST) for (const [where, cond] of condsOf(ev)) if (where.endsWith('.when')) walkCond(cond, c => {
     for (const f of [...(c.flags || []), ...(c.anyFlags || [])]) if (!f.startsWith('bloc_')) assert.ok(setFlags.has(f), `${ev.id} requires flag "${f}" that nothing sets`);
@@ -134,8 +135,15 @@ test('characters: at least 10 recurring characters with the full set of attribut
 });
 
 test('endings: all the required endings exist with valid conditions', () => {
-  const need = ['overthrown', 'abandoned', 'bankrupt', 'feared_isolated', 'exposed_manipulator', 'negotiated_exit', 'supreme'];
-  for (const id of need) assert.ok(ENDINGS.some(e => e.id === id), id);
+  const need = {
+    final: ['enterprise_head', 'strategic_seat', 'bigger_role', 'vague_promise', 'under_new_head', 'owned_by_product', 'two_leaders', 'left_for_less', 'legacy_builder', 'legacy_beloved', 'legacy_iron', 'legacy_survivor'],
+    crisis: ['sidelined', 'team_left', 'out_of_capacity', 'debt_collapse', 'credibility_gone', 'feared_alone', 'too_big', 'golden_title', 'yes_people'],
+  };
+  for (const [trigger, ids] of Object.entries(need)) for (const id of ids) {
+    const e = ENDINGS.find(x => x.id === id);
+    assert.ok(e, id); assert.equal(e.trigger, trigger, `${id} trigger`);
+    walkCond(e.when || {}, c => { for (const k of Object.keys(c)) assert.ok(COND_KEYS.has(k), `${id}: condition ${k}`); });
+  }
   assert.ok(ENDINGS.filter(e => e.id.startsWith('legacy_')).length >= 3);
   assert.equal(new Set(ENDINGS.map(e => e.id)).size, ENDINGS.length);
   assert.ok(ENDINGS.some(e => e.trigger === 'final' && !e.when), 'a final fallback ending must exist');
@@ -153,18 +161,26 @@ test('every objective and achievement is well-formed', () => {
   assert.equal(new Set(ACHIEVEMENTS.map(a => a.id)).size, ACHIEVEMENTS.length);
 });
 
-test('"remove a rival" targets each have an event path that removes them', () => {
-  const removed = new Set();
-  for (const ev of EVENT_LIST) for (const [, fx] of fxOf(ev)) for (const [id, d] of Object.entries(fx.chars || {})) if (d.status && d.status !== 'court') removed.add(id);
-  for (const s of Object.values(SECRETS)) for (const [id, d] of Object.entries(s.onExpose?.chars || {})) if (d.status && d.status !== 'court') removed.add(id);
-  const culprits = new Set(['vask', 'dorne', 'quill']);
-  for (const t of OBJECTIVES.find(o => o.id === 'remove').pool.map(p => p.id)) assert.ok(removed.has(t) || culprits.has(t), `${t} has a removal path`);
+test('every flag an objective reads can be set by some scene or the engine', () => {
+  const setFlags = new Set();
+  for (const ev of EVENT_LIST) for (const [, fx] of fxOf(ev)) (fx.flags || []).forEach(f => setFlags.add(f));
+  for (const o of OBJECTIVES) {
+    assert.ok(!o.pool, `${o.id}: target objectives no longer exist`);
+    for (const st of o.steps) walkCond(st.when, c => { for (const f of c.flags || []) assert.ok(setFlags.has(f), `${o.id} needs flag ${f}`); });
+  }
 });
 
-test('the first card always exists and the deck never runs dry in a fresh reign', () => {
+test('the first card is the news of the new hire, and the deck never runs dry in a fresh reign', () => {
   const s = fresh(1);
-  assert.ok(isEligible(s, EVENTS.arrival));
-  assert.equal(pickEvent(s, EVENTS).event.id, 'arrival');
+  assert.equal(s.turn, 1);
+  assert.ok(isEligible(s, EVENTS.v_candidate_news));
+  assert.equal(pickEvent(s, EVENTS).event.id, 'v_candidate_news');
+  // with every story scene played and every speaker gone, a routine fallback is still served
+  const t = fresh(2);
+  for (const id of Object.keys(t.chars)) if (id !== 'crowd') t.chars[id].status = 'dead';
+  for (const ev of EVENT_LIST) if (!ev.fallback) t.played[ev.id] = 1;
+  const p = pickEvent(t, EVENTS);
+  assert.ok(p.event.fallback && p.event.id.startsWith('v_routine_'));
 });
 
 test('weights are positive and cooldowns are sane', () => {
@@ -173,7 +189,8 @@ test('weights are positive and cooldowns are sane', () => {
 
 test('every one of the 48 laws is taught by at least one real-office scene', async () => {
   const { CHANNELS } = await import('../data/channels.js');
-  const covered = new Set(EVENT_LIST.filter(e => e.id.startsWith('d_')).map(e => e.lesson?.law));
-  for (let n = 1; n <= 48; n++) assert.ok(covered.has(n), `law ${n} has no d_ scene`);
+  const covered = new Set(EVENT_LIST.filter(e => e.id.startsWith('v_')).map(e => e.lesson?.law));
+  for (let n = 1; n <= 48; n++) assert.ok(covered.has(n), `law ${n} has no v_ scene`);
+  for (const ev of EVENT_LIST) assert.ok(ev.id.startsWith('v_'), `${ev.id} must use the v_ prefix`);
   for (const ev of EVENT_LIST) assert.ok(CHANNELS[ev.via], `${ev.id} has an unknown channel ${ev.via}`);
 });

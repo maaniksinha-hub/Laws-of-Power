@@ -42,11 +42,12 @@ test('character availability: absent characters cannot speak', () => {
 
 test('relationship and character stat thresholds', () => {
   const s = fresh();
-  const e = ev('a', { when: { rel: { 'dorne|varen': { rivalry: [50, null] } }, char: { varen: { trust: [40, 80], variant: s.chars.varen.variant } } } });
+  const e = ev('a', { when: { rel: { 'kovane|varen': { rivalry: [40, null] } }, char: { varen: { trust: [40, 80], variant: s.chars.varen.variant } } } });
   assert.ok(isEligible(s, e));
-  s.relations['dorne|varen'].rivalry = 10; assert.ok(!isEligible(s, e));
-  s.relations['dorne|varen'].rivalry = 70; s.chars.varen.trust = 90; assert.ok(!isEligible(s, e));
-  assert.ok(check({ rel: { 'varen|dorne': { rivalry: [60, null] } } }, s), 'pair keys are order-insensitive');
+  s.relations['kovane|varen'].rivalry = 10; assert.ok(!isEligible(s, e));
+  s.relations['kovane|varen'].rivalry = 70; s.chars.varen.trust = 90; assert.ok(!isEligible(s, e));
+  s.chars.varen.trust = 45;
+  assert.ok(check({ rel: { 'varen|kovane': { rivalry: [60, null] } } }, s), 'pair keys are order-insensitive');
 });
 
 test('rank, turn, any/not combinators', () => {
@@ -83,7 +84,7 @@ test('advance() records history so the same card does not repeat immediately', (
   }
   for (let i = 1; i < seen.length; i++) assert.notEqual(seen[i], seen[i - 1]);
   const window = RECENT_WINDOW;
-  for (let i = 0; i < seen.length; i++) for (let j = i + 1; j < Math.min(seen.length, i + window); j++) if (!seen[i].startsWith('routine_')) assert.notEqual(seen[i], seen[j], `${seen[i]} repeated within ${window} turns`);
+  for (let i = 0; i < seen.length; i++) for (let j = i + 1; j < Math.min(seen.length, i + window); j++) if (!seen[i].startsWith('v_routine_')) assert.notEqual(seen[i], seen[j], `${seen[i]} repeated within ${window} turns`);
 });
 
 test('follow-up events come due after their delay and respect conditions', () => {
@@ -119,7 +120,7 @@ test('fallback selection never returns null', async () => {
   const { EVENTS } = await import('../data/events.js');
   const s = fresh();
   for (const id of Object.keys(s.chars)) if (id !== 'crowd') s.chars[id].status = 'dead';
-  s.recent = ['routine_petitions', 'routine_envoy', 'routine_gossip'];
+  s.recent = ['v_routine_review_queue', 'v_routine_inbox', 'v_routine_standup'];
   for (const id of Object.keys(EVENTS)) { s.played[id] = 1; s.lastTurn[id] = s.turn; }
   for (let i = 0; i < 20; i++) { const p = pickEvent(s, EVENTS); assert.ok(p.event); if (i < 8) assert.ok(p.event.fallback); s.turn++; s.played[p.event.id]++; s.lastTurn[p.event.id] = s.turn; s.recent.push(p.event.id); }
 });
@@ -131,8 +132,8 @@ test('selection is deterministic for a given seed and varies between seeds', () 
 });
 
 test('conditional dialogue picks the first matching variant and fills tokens', () => {
-  const s = fresh(); s.flags.humble_start = true; s.params.culprit = 'vask';
+  const s = fresh(); s.flags.humble_start = true; 
   const e = ev('t', { text: [{ when: { flags: ['humble_start'] }, t: 'Humble, {t}.' }, 'Other'] });
-  assert.equal(eventText(s, e), 'Humble, junior.');
+  assert.equal(eventText(s, e), 'Humble, vp.');
   delete s.flags.humble_start; assert.equal(eventText(s, e), 'Other');
 });

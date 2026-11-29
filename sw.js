@@ -2,7 +2,7 @@
 // Strategy: cache-first for the app shell (fast, offline), refreshed in the background (stale-while-revalidate),
 // so a new deploy is picked up on the next launch. Bump CACHE_VERSION to drop old caches immediately.
 const CACHE_VERSION = 'v2';
-const CACHE = `design-${CACHE_VERSION}`;
+const CACHE = `vp-${CACHE_VERSION}`;
 const ASSETS = [
   "./",
   "index.html",
@@ -34,17 +34,11 @@ const ASSETS = [
   "data/laws.js",
   "data/objectives.js",
   "data/world.js",
-  "data/events/climax.js",
-  "data/events/court.js",
-  "data/events/d1.js",
-  "data/events/d2.js",
-  "data/events/d3.js",
-  "data/events/d4.js",
-  "data/events/d5.js",
-  "data/events/more.js",
-  "data/events/people.js",
-  "data/events/rivals.js",
-  "data/events/shadows.js",
+  "data/events/s.js",
+  "data/events/v1.js",
+  "data/events/v2.js",
+  "data/events/v3.js",
+  "data/events/v4.js",
   "fonts/inter-latin-400-normal.woff2",
   "fonts/inter-latin-500-normal.woff2",
   "fonts/inter-latin-600-normal.woff2",
@@ -62,7 +56,7 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('design-') && k !== CACHE).map(k => caches.delete(k))))
+    caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("vp-") && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });

@@ -1,146 +1,142 @@
-// Endings. `trigger`: 'crisis' (checked after every turn), 'final' (checked once the reign runs its course),
+// Endings. `trigger`: 'crisis' (checked after every turn), 'final' (checked once the 30 weeks run out),
 // 'forced' (only reachable through an event's `end` effect). The first matching ending by priority wins.
 // `text` may be a string or a list of { when, t } variants (the last entry without `when` is the default).
+// The structure decision sets flags (charter_*, stay, leave_*); the final endings read them.
 
 export const ENDINGS = [
-  // ---- triumphs ----
+  // ---- the structure decision: triumphs ----
   {
-    id: 'supreme', title: 'You Are the New Head of Design', kind: 'triumph', priority: 100, trigger: 'final',
-    when: { flags: ['regent'], meter: { auth: [50, null], rep: [40, null] } },
-    epitaph: 'The design team answers to you.',
-    text: 'Maya is gone. Leadership has voted. Your name is on the new org chart, above the line where hers used to be. Your rivals smile, or they have updated their LinkedIn. The seat is yours now. So is every plan to take it from you.',
+    id: 'enterprise_head', title: 'You Own the Design Charter', kind: 'triumph', priority: 100, trigger: 'final',
+    when: { flags: ['charter_overall', 'stay'], meter: { auth: [50, null], rep: [45, null] } },
+    epitaph: 'One Design vision. One owner. Your name on it.',
+    text: 'The new org chart has one box above all the Design teams, and your name is in it. Vikram leads Trading under your charter. Standards, research and systems are yours. Rohan nods at you in the all-hands. Nandini asks for your numbers every quarter. You asked for a seat at the table, and you earned it.',
   },
   {
-    id: 'shadow_regent', title: 'The Power Behind the New Head', kind: 'triumph', priority: 95, trigger: 'final',
-    when: { flags: ['heir_guardian'], meter: { auth: [60, null], rep: [55, null], loy: [45, null] } },
-    epitaph: 'Nobody remembers who decided.',
-    text: 'The new Head of Design presents at all-hands and reads the slides you wrote. Your name is on no org chart box, but no big decision happens without your comment in the doc. It is the safest kind of power: the kind nobody sees.',
+    id: 'strategic_seat', title: 'A Seat at the Business Table', kind: 'triumph', priority: 96, trigger: 'final',
+    when: { flags: ['stay', 'sponsor_backing'], notFlags: ['accepted_vague', 'charter_above', 'charter_fragmented'], meter: { rep: [50, null] } },
+    epitaph: 'The title is shared. The influence is not.',
+    text: 'You share the Design structure with another leader, and you do not mind. Your numbers got you into the business plan meetings. Customers, conversion and retention now have a voice in the room, and it is yours. Titles change. A seat like this is rare.',
   },
-  // ---- design-native endings ----
   {
-    id: 'craft_path', title: 'The Designer Everyone Asks For', kind: 'triumph', priority: 80, trigger: 'final',
-    when: { stat: { craft: [6, null] }, meter: { rep: [60, null] } },
-    epitaph: 'You never wanted the org chart box. You got the respect.',
-    text: 'You stay on the tools. Engineers ping you before they start. Product books you early. Juniors ask to sit in your crit. The Head of Design title goes to someone else, and you do not mind much. When a hard flow needs fixing, your name is the first one in the thread. That is a kind of power too.',
+    id: 'bigger_role', title: 'You Left for a Bigger Role', kind: 'triumph', priority: 94, trigger: 'final',
+    when: { flags: ['leave_offer'], meter: { rep: [40, null] } },
+    epitaph: 'You walked out with a plan, a reference and a better title.',
+    text: 'You told Rohan you were moving on, and you said it kindly. The outside role is bigger, with a real Design charter and a seat on the leadership team. Sameer gives you a warm reference. You did not wait for someone to define your career. You defined it, and then you moved.',
+  },
+  // ---- the structure decision: other outcomes ----
+  {
+    id: 'vague_promise', title: 'A Warm Yes and a Cold Chart', kind: 'fall', priority: 92, trigger: 'final',
+    when: { flags: ['accepted_vague', 'stay'] },
+    epitaph: 'Scope you do not name belongs to someone else.',
+    text: 'You said yes in the room, and the scope never came back. Within two months the chart no longer has standards, research or systems in your box. Rohan is friendly, and every plan says "to be aligned". You are still the VP of Design. Fewer and fewer people know what that means.',
+  },
+  {
+    id: 'under_new_head', title: 'Reporting to Someone New', kind: 'neutral', priority: 90, trigger: 'final',
+    when: { flags: ['charter_above', 'stay'] },
+    epitaph: 'A new boss, a real path, and a long road to the top.',
+    text: [
+      { when: { flags: ['asked_key_question'] }, t: 'The Head of Design role is posted, and you apply, with your numbers and a calm face. The new Head is a fair, experienced leader. You report to her, and you keep standards and research. You asked the right questions early, so you know exactly where you stand. The road is longer than you planned.' },
+      { t: 'The Head of Design role is posted. A new leader arrives with a bigger title and a clear mandate. You report to her. You are asked to carry on, and you do. You wonder if a few clear questions, earlier, would have changed anything.' },
+    ],
+  },
+  {
+    id: 'owned_by_product', title: 'Design Inside Product', kind: 'fall', priority: 88, trigger: 'final',
+    when: { flags: ['charter_fragmented', 'stay'] },
+    epitaph: 'Designers report to PMs, and nobody owns the whole.',
+    text: 'Design now works inside Product. Domain leads report straight to Rohan, and the shared standards drift. Each domain makes good screens, and the app slowly stops looking like one product. You still lead a guild. People are polite. Few people are listening.',
+  },
+  {
+    id: 'two_leaders', title: 'Two Leaders, One Wall', kind: 'neutral', priority: 86, trigger: 'final',
+    when: { flags: ['stay'], anyFlags: ['charter_parallel', 'charter_shared'] },
+    epitaph: 'It works, as long as both of you want it to.',
+    text: [
+      { when: { flags: ['candidate_partner'] }, t: 'You and Vikram split the work and share the standards. He is a good partner, and the Trading flows are the best in the app. Neither of you has the whole charter. It is a fair deal and a good team. It is not the job you came to build.' },
+      { t: 'You and Vikram each lead your domains. The standards are written down, and nobody checks them. The two teams are polite and slightly distant. It works on most days. It is not the job you came to build.' },
+    ],
+  },
+  {
+    id: 'left_for_less', title: 'You Left Without a Plan', kind: 'fall', priority: 84, trigger: 'final',
+    when: { flags: ['leave_blank'] },
+    epitaph: 'Leaving is easy. Landing is the hard part.',
+    text: 'You told Rohan you were done, with no offer in hand. The next three months are quiet. A few old friends call, and the calls are kind. You learn that your name is worth less outside than it felt inside. You will land. It will take longer than you thought.',
+  },
+  // ---- crisis endings (meter extremes) ----
+  {
+    id: 'sidelined', title: 'Quietly Sidelined', kind: 'fall', priority: 90, trigger: 'crisis',
+    when: { meter: { auth: [null, 0] } },
+    epitaph: 'Nobody had to be your enemy.',
+    text: 'Your asks went unanswered and your invites were declined. Rohan stopped copying you on roadmap notes, then on hiring notes, then on everything. Your leads looked at their screens. One morning the new org chart arrived, and your box was not on it.',
+  },
+  {
+    id: 'team_left', title: 'Your Team Walked Away', kind: 'fall', priority: 88, trigger: 'crisis',
+    when: { meter: { loy: [null, 0] } },
+    epitaph: 'The crit room emptied slowly, then all at once.',
+    text: 'Nobody shouted. They just stopped coming. Meera moved to a Product squad, Karan to Growth, and one by one the juniors took calls from recruiters. Northbridge did not turn on you. It forgot you.',
+  },
+  {
+    id: 'out_of_capacity', title: 'No Time, No Headcount', kind: 'fall', priority: 86, trigger: 'crisis',
+    when: { meter: { res: [null, 0] } },
+    epitaph: 'Influence runs on time, budget and energy.',
+    text: 'With no time, no budget and no spare designers, your asks stopped working. Every release went out with something missing, and your name was on every gap. Rohan was kind enough to call it a restructure.',
   },
   {
     id: 'debt_collapse', title: 'The Shortcuts Caught Up With You', kind: 'fall', priority: 88, trigger: 'crisis',
     when: { stat: { debt: [10, null] } },
-    epitaph: 'Every "we will fix it in v2" was a loan.',
-    text: 'The release goes out with the broken flow, the missing alt text and the checkout nobody tested. Support tickets triple by Tuesday. A customer posts a screen recording that gets shared very widely. Product rolls it back and calls a review. Everyone looks at the design file history, and your name is on every shortcut.',
-  },
-  // ---- crisis endings (meter extremes) ----
-  {
-    id: 'overthrown', title: 'Voted Out by Leadership', kind: 'fall', priority: 90, trigger: 'crisis',
-    when: { meter: { auth: [null, 0] } },
-    epitaph: 'Every rival you made joined the same calendar invite.',
-    text: [
-      { when: { flags: ['coalition'] }, t: 'They did not need a fight. The rivals you made, one sharp crit at a time, finally compared notes. By evening leadership had changed sides. By morning your Figma projects had a new owner.' },
-      { t: 'Your requests went unanswered and your meeting invites were declined. Your team looked at their screens. Your influence drained away until a polite email could remove you. Nobody even had to be your enemy.' },
-    ],
+    epitaph: 'Every "we will fix it later" was a loan.',
+    text: 'The release goes out with the confusing order screen and a missing risk banner. Support tickets triple by Tuesday. A customer posts a screen recording that spreads fast. Product rolls it back. Everyone looks at the design file history, and your name is on every shortcut.',
   },
   {
-    id: 'abandoned', title: 'Your Team Walked Away', kind: 'fall', priority: 88, trigger: 'crisis',
-    when: { meter: { loy: [null, 0] } },
-    epitaph: 'The crit room emptied slowly, then all at once.',
-    text: 'Nobody shouted. They just stopped coming. The replies, the favours, the lunch invitations all faded. One by one, your people moved to other squads. Lumen did not turn on you. It simply forgot you.',
-  },
-  {
-    id: 'bankrupt', title: 'Out of Capacity, Out of Power', kind: 'fall', priority: 86, trigger: 'crisis',
-    when: { meter: { res: [null, 0] } },
-    epitaph: 'Influence runs on time, headcount and favours.',
-    text: [
-      { when: { flags: ['vask_debt'] }, t: "Ethan's finance partner arrived with a spreadsheet and a very polite smile. The headcount you borrowed was the only thing you had. Lumen was kind enough to call it a restructure." },
-      { t: 'With no time, no headcount and no budget, your asks stopped working and favours stopped coming back. Within a quarter, nobody remembered you had ever mattered. Your roadmap items sat in the backlog.' },
-    ],
-  },
-  {
-    id: 'exposed_manipulator', title: 'Caught as a Schemer', kind: 'fall', priority: 84, trigger: 'crisis',
-    when: { meter: { rep: [null, 0] }, stat: { manipulations: [3, null] } },
-    epitaph: 'Every Slack thread led back to you.',
-    text: 'Someone finally laid all the pieces side by side. The quiet DMs, the lucky timing, the helpful friends. A team forgives mistakes more easily than cleverness. Hannah walked you out with a box and a laptop return slip.',
-  },
-  {
-    id: 'disgraced', title: 'Reputation Ruined', kind: 'fall', priority: 82, trigger: 'crisis',
+    id: 'credibility_gone', title: 'Reputation Gone', kind: 'fall', priority: 82, trigger: 'crisis',
     when: { meter: { rep: [null, 0] } },
-    epitaph: 'Slack went quiet when you joined. Then you stopped joining.',
-    text: 'Nobody could say exactly what you had done. In the end it did not matter. Nobody will put a name they distrust on a project, and your portfolio needs projects.',
+    epitaph: 'The chat went quiet when you joined. Then you stopped joining.',
+    text: 'Nobody could say exactly what you had done. In the end it did not matter. Leaders do not put an unsure name on a plan, and the plan needed one.',
   },
   {
-    id: 'feared_isolated', title: 'Feared and Alone', kind: 'fall', priority: 80, trigger: 'crisis',
+    id: 'feared_alone', title: 'Feared and Alone', kind: 'neutral', priority: 80, trigger: 'crisis',
     when: { meter: { auth: [100, null], loy: [null, 50] } },
     epitaph: 'Everyone agreed in crit. No one stayed.',
-    text: 'Your word is final, and nobody argues, even when you are wrong. The team nods on Zoom so hard that you cannot see their faces. Somewhere in Slack, a few of them have started a private channel.',
+    text: 'Your word is final and nobody argues, even when you are wrong. The team nods on camera so hard that you cannot see their faces. Somewhere in the chat, a few of them have started a private channel.',
   },
   {
-    id: 'eclipsed', title: 'Pushed Aside by Maya', kind: 'fall', priority: 78, trigger: 'crisis',
+    id: 'too_big', title: 'Too Big for Rohan to Keep', kind: 'neutral', priority: 78, trigger: 'crisis',
     when: { meter: { auth: [100, null] } },
-    epitaph: 'A designer who casts a bigger shadow than the VP does not last long.',
-    text: 'Your grip on the team grew until Maya could feel it on her own neck. The message, when it came, was polite. A new title on a side project, and a clear handover doc to make sure you went.',
+    epitaph: 'A leader who casts a bigger shadow than the boss does not last long.',
+    text: 'Your grip on Design grew until Rohan felt it on his own neck. He did not fight you. He thanked you in front of everyone. He announced a "bigger role" in a new area. By quarter end Design had a fresh head.',
   },
   {
-    id: 'gilded_cage', title: 'The Golden Title', kind: 'neutral', priority: 76, trigger: 'crisis',
-    when: { meter: { rep: [100, null] } },
-    epitaph: 'Loved by all, and kept out of the real decisions.',
-    text: 'Everyone loves you. They write Slack shout-outs about you. Leadership finds you so loved that every move you make worries someone. So they give you a grand title, a quiet role and a long stay in your own good name.',
+    id: 'golden_title', title: 'The Big Title, the Small Team', kind: 'neutral', priority: 76, trigger: 'crisis',
+    when: { meter: { rep: [100, null], loy: [null, 40] } },
+    epitaph: 'Everyone knows your name. Few know your work.',
+    text: 'Your name is in every leadership deck and every town hall. Your team has not seen you in a crit for months. They are polite about it. The slides are lovely, and the screens are slipping.',
   },
   {
-    id: 'puppet', title: 'Smothered by Yes-People', kind: 'neutral', priority: 74, trigger: 'crisis',
+    id: 'yes_people', title: 'Smothered by Yes-People', kind: 'neutral', priority: 74, trigger: 'crisis',
     when: { meter: { loy: [100, null] } },
-    epitaph: 'They agreed you into silence.',
-    text: 'Your team guesses your every wish. They fix problems before you hear of them and shield you from anyone who disagrees. Somewhere in all this comfort, you stopped deciding. A lead whose people love them too much to say no is only a name on a chart.',
-  },
-  {
-    id: 'plundered', title: 'Too Much Headcount to Be Safe', kind: 'fall', priority: 72, trigger: 'crisis',
-    when: { meter: { res: [100, null] } },
-    epitaph: 'A big team invites cuts.',
-    text: 'Your headcount became all anyone talked about in planning. Old questions about your roadmap came back. A very official note to cut your team arrived with all the right approvals, and it took everything.',
-  },
-  // ---- forced endings ----
-  {
-    id: 'negotiated_exit', title: 'You Leave on Your Own Terms', kind: 'neutral', priority: 70, trigger: 'forced',
-    epitaph: 'You left while they still said please.',
-    text: 'A fair package, a long holiday and a warm farewell Slack message with forty emoji. You leave with your portfolio full and a long list of people who wish you had stayed. A longer list is relieved that you did not. Few people rise this far and choose when to step down.',
-  },
-  {
-    id: 'exiled_alive', title: 'Laid Off, But Standing', kind: 'neutral', priority: 69, trigger: 'forced',
-    epitaph: 'Leaving with your portfolio and your head up is a kind of win.',
-    text: 'You bargained for your future in a glass meeting room and won it. A severance, a reference from Priya and a promise to stay quiet. It is not what you came for. But it is more than most who lose to a group of rivals ever keep.',
-  },
-  {
-    id: 'poisoned', title: 'The Report You Presented', kind: 'fall', priority: 68, trigger: 'forced',
-    epitaph: 'Someone was always going to try.',
-    text: 'The usability numbers looked perfect. You presented them to Ethan and Maya, and you did not look closely at who changed the file. Noor found the real results too late. Lumen moved on with great speed.',
+    epitaph: 'Everyone loves you. Nobody tells you the truth.',
+    text: 'Your team protects you from every bad piece of news. They love you, so they say nothing. Rohan finally shows you the numbers. It is a quarter too late. Everyone saw it coming but you.',
   },
   // ---- final (legacy) endings ----
   {
-    id: 'legacy_architect', title: 'Your Legacy: The Quiet Builder', kind: 'triumph', priority: 60, trigger: 'final',
+    id: 'legacy_builder', title: 'Your Legacy: The Quiet Builder', kind: 'triumph', priority: 60, trigger: 'final',
     when: { meter: { res: [60, null], rep: [55, null] } },
     epitaph: 'You built what outlasts you.',
-    text: 'You leave a healthy team and a clean component library that others keep alive. Your name opens doors when you are not in the room. The company wiki will give you a small note. That is how the best builders like it.',
+    text: 'You leave a healthy team and a system that others keep alive. Your name opens doors when you are not in the room. The wiki gives you a small note. That is how this kind of work is remembered.',
   },
   {
-    id: 'legacy_beloved', title: 'Your Legacy: The Loved Lead', kind: 'triumph', priority: 59, trigger: 'final',
-    when: { meter: { loy: [65, null], rep: [55, null] } },
+    id: 'legacy_beloved', title: 'Your Legacy: The Loved Leader', kind: 'triumph', priority: 59, trigger: 'final',
+    when: { meter: { loy: [65, null], rep: [50, null] } },
     epitaph: 'They would have followed you anywhere.',
-    text: 'People remember how it felt to work with you. Those you lifted up kept your name alive. Those you backed in crit make sure the stories get kinder each time they are told. Not every career needs a big title.',
+    text: 'People remember how it felt to work for you. Those you lifted up keep your name alive. Not every career needs a bigger title. Some are measured in the teams that stayed together.',
   },
   {
-    id: 'legacy_iron', title: 'Your Legacy: The Iron Fist', kind: 'neutral', priority: 58, trigger: 'final',
+    id: 'legacy_iron', title: 'Your Legacy: The Iron Hand', kind: 'neutral', priority: 58, trigger: 'final',
     when: { meter: { auth: [65, null] } },
     epitaph: 'Your calls were followed. Not everyone has forgiven them.',
-    text: 'You ran design like a machine you were afraid to stop. It worked. Launches were on time and the rebels left. People still lower their voices when your name is said. The metrics call it success. Your old team calls it a long winter.',
-  },
-  {
-    id: 'legacy_quiet', title: 'Your Legacy: The Quiet Winner', kind: 'triumph', priority: 57, trigger: 'final',
-    when: { objective: 'done' },
-    epitaph: 'You wanted one thing and you got it.',
-    text: 'You did not run the department. You wanted one thing, in silence, and now you have it. The people who could have stopped you did not notice until it shipped.',
+    text: 'You ran Design like a machine you were afraid to stop. It worked. Releases were on time and the rebels left. People still lower their voices when your name is said. The numbers call it a success.',
   },
   {
     id: 'legacy_survivor', title: 'Your Legacy: The Survivor', kind: 'neutral', priority: 1, trigger: 'final',
-    epitaph: 'You are still here. That counts.',
-    text: "You outlasted Maya's moods, three reorgs and your own mistakes. Few can say the same. You are not loved or hated. On a busy design team, that is the closest thing to safety.",
+    epitaph: 'You are still here. That counts for something.',
+    text: 'Thirty weeks passed and you are still standing, with a smaller or bigger mandate than you hoped for. The structure is done. The real work is the next thirty weeks, and you now know a lot more about who is on your side.',
   },
 ];
-export const ENDING_BY_ID = Object.fromEntries(ENDINGS.map(e => [e.id, e]));

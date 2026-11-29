@@ -1,14 +1,17 @@
-# 48: Laws of Power — Design Team Edition
+# 48: Laws of Power — VP Edition
 
-> Every decision creates a rival. Every a**Design Team Edition.** The same game, set on a product design team at a company called Lumen. You start as a junior
-designer and try to become Acting Head of Design. Meters: Influence, Reputation, Team trust, Capacity. The cast is a
-design team you may know: a charismatic VP of Design who is about to leave, an ambitious design manager, a loyal
-design systems lead, a brand director everyone loves, a VP of Product who trades favours, a design ops manager who
-knows everything, and a researcher who tells the truth about the data. Each card shows where it arrived (a Figma
-comment, a crit, a Jira ticket, a handoff). It is published under `/design/`; the court and corporate versions live on
-other branches.
+> Every decision creates a rival. Every alliance has a price.
 
-
+**VP Edition.** You are the VP of Design at Northbridge Securities, a made-up broker with a trading and banking app.
+Your new manager, the Head of Product, is bringing in a strong senior designer who might not report to you, and nobody
+will say what the plan is. Over 30 weeks you decide how the Design structure ends: one Design charter with you as its
+owner, two leaders side by side, someone hired above you, or Design inside Product. Rohan's real plan is hidden and
+random each run (parallel, shared, above or owns). You learn it by asking, watching and building the case.
+Meters: Authority, Reputation, Team trust, Capacity. Hidden counters: design debt, craft, business impact and poise.
+The rules of the game: do not defend your seat, negotiate for the one you want next; do not make the newcomer an
+enemy; do not look worried; do not accept vague assurances; show numbers. Every scene teaches one of the 48 laws.
+It is published under `/vp/`; the court, corporate and design team versions live on other branches. Every name in
+the game is invented.
 
 Vanilla HTML/CSS/JS (ES modules). No backend, no framework, no API keys, no build step. All artwork is generated in
 CSS/SVG, so nothing external has to load.
@@ -36,7 +39,7 @@ secret objective.
 
 You lose control of a reign when a meter hits 0 **or 100**. Extremes are never simply good: too much authority breeds
 fear and conspiracy, too much reputation breeds jealousy, too much loyalty breeds entitlement, too much money breeds
-envy. A reign lasts up to 40 turns (5–15 minutes). Each reign has a **secret objective**, rolled **hidden agendas** (the
+envy. A career lasts 30 weeks (5–15 minutes). Each reign has a **secret objective**, rolled **hidden agendas** (the
 same courtier can be a schemer in one reign and an honest man in the next), and a starting background. Exact meter
 values are hidden by default.
 
