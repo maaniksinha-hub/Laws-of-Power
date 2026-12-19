@@ -29,7 +29,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      # The court edition lives at the site root, the corporate edition at /corporate/, the design team edition at /design/, the VP edition at /vp/.
+      # The court edition lives at the site root, the corporate edition at /corporate/, the design team edition at /design/, the VP edition at /vp/, Power Play at /powerplay/.
       - uses: actions/checkout@v4
         with: { ref: claude/zen-fermat-sxqa5k, path: court }
       - uses: actions/checkout@v4
@@ -38,13 +38,16 @@ jobs:
         with: { ref: design-edition, path: design }
       - uses: actions/checkout@v4
         with: { ref: vp-edition, path: vp }
+      - uses: actions/checkout@v4
+        with: { ref: powerplay-edition, path: powerplay }
       - name: Assemble the static site (game files only, no references/tests/tools)
         run: |
-          mkdir -p _site/corporate _site/design _site/vp
+          mkdir -p _site/corporate _site/design _site/vp _site/powerplay
           (cd court && cp -r index.html manifest.webmanifest sw.js styles js data fonts icons ../_site/)
           (cd corp && cp -r index.html manifest.webmanifest sw.js styles js data fonts icons ../_site/corporate/)
           (cd design && cp -r index.html manifest.webmanifest sw.js styles js data fonts icons ../_site/design/)
           (cd vp && cp -r index.html manifest.webmanifest sw.js styles js data fonts icons ../_site/vp/)
+          (cd powerplay && cp -r index.html css js data fonts assets ../_site/powerplay/)
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
