@@ -1,7 +1,7 @@
 {
-  "name": "48-laws-of-power-game",
+  "name": "the-48-laws-power-play",
   "version": "1.0.0",
-  "description": "48: Laws of Power - a swipe-based political intrigue game (vanilla ES modules, no backend).",
+  "description": "The 48 Laws: Power Play - a living-chess corporate power game (vanilla ES modules).",
   "type": "module",
   "private": true,
   "scripts": {

@@ -1,0 +1,54 @@
+/* The living board: a 6x6 grid of cells, with pieces as portrait cards that slide between squares. */
+.board { position: relative; width: 100%; aspect-ratio: 1 / 1; border: 1px solid var(--gold-dim);
+  border-radius: 8px; overflow: hidden; background: #0a0c10; box-shadow: 0 20px 60px rgba(0,0,0,.55), inset 0 0 0 1px rgba(201,162,75,.06);
+  --n: 6; touch-action: manipulation; }
+.board.checked { animation: checkpulse 1.2s var(--ease) 2; }
+@keyframes checkpulse { 0%, 100% { box-shadow: 0 20px 60px rgba(0,0,0,.55), inset 0 0 0 2px rgba(192,69,61,0); } 50% { box-shadow: 0 20px 60px rgba(0,0,0,.55), inset 0 0 0 3px rgba(192,69,61,.8); } }
+
+/* cells (click targets + highlight layer) */
+.cells { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(6, 1fr); }
+.cell { position: relative; border-right: 1px solid rgba(255,255,255,.03); border-bottom: 1px solid rgba(255,255,255,.03); }
+.cell.dark { background: rgba(255,255,255,.015); }
+.cell.center { background: rgba(201,162,75,.05); }
+.cell.move::after { content: ""; position: absolute; left: 50%; top: 50%; width: 26%; height: 26%; transform: translate(-50%,-50%); border-radius: 50%; background: rgba(201,162,75,.35); }
+.cell.capture { box-shadow: inset 0 0 0 3px rgba(192,69,61,.7); }
+.cell.capture.risky { box-shadow: inset 0 0 0 3px rgba(230,200,119,.85); }
+.cell.sacchoice { box-shadow: inset 0 0 0 3px rgba(230,200,119,.9); cursor: pointer; }
+.cell.selectable { cursor: pointer; }
+
+/* pieces */
+.pieces { position: absolute; inset: 0; pointer-events: none; }
+.piece { position: absolute; width: calc(100% / 6); height: calc(100% / 6); left: 0; top: 0;
+  transform: translate(calc(var(--f) * 100%), calc((5 - var(--r)) * 100%));
+  transition: transform var(--m3) var(--ease); pointer-events: auto; padding: 6%; }
+.piece-inner { width: 100%; height: 100%; border-radius: 9px; position: relative; display: grid; place-items: center;
+  background: linear-gradient(180deg, #222734, #171b24); border: 1px solid var(--line); overflow: hidden;
+  box-shadow: 0 3px 8px rgba(0,0,0,.4); transition: border-color var(--m1), box-shadow var(--m1), transform var(--m1); }
+.piece.you .piece-inner { border-color: #3a3524; background: linear-gradient(180deg, #2a2a1f, #1b1a14); }
+.piece.rival .piece-inner { border-color: #3a2824; background: linear-gradient(180deg, #2a1f1d, #1a1413); }
+.piece.selectable { cursor: pointer; }
+.piece.selectable:hover .piece-inner { border-color: var(--gold); transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0,0,0,.5); }
+.piece.selected .piece-inner { border-color: var(--gold-bright); box-shadow: 0 0 0 2px rgba(230,200,119,.5), 0 6px 14px rgba(0,0,0,.5); }
+.piece.king .piece-inner { border-width: 2px; }
+.piece.moleknown.you .piece-inner { border-color: var(--red); }
+
+.glyph { font-size: clamp(15px, 5vw, 28px); line-height: 1; color: var(--ivory); font-family: var(--serif); transform: translateY(-6%); }
+.piece.you .glyph { color: var(--gold-bright); }
+.piece.rival .glyph { color: #c98d82; }
+.initials { position: absolute; bottom: 1%; left: 0; right: 0; text-align: center; font-size: clamp(6px, 1.7vw, 9px); letter-spacing: .02em; color: var(--ivory-dim); white-space: nowrap; overflow: hidden; text-shadow: 0 1px 3px #000; padding: 0 2px; }
+.loyband { position: absolute; top: 4%; left: 8%; right: 8%; height: 3px; border-radius: 2px; background: #000; overflow: hidden; }
+.loyband i { display: block; height: 100%; background: var(--green); }
+.piece.lowloy .loyband i { background: var(--red); }
+
+.piece.falling .piece-inner { animation: fall var(--m3) var(--ease) forwards; }
+@keyframes fall { to { opacity: 0; transform: translateY(10px) scale(.7) rotate(6deg); } }
+.piece.enter .piece-inner { animation: enter var(--m2) var(--ease); }
+@keyframes enter { from { opacity: 0; transform: scale(.6); } }
+.piece.compelled .piece-inner { animation: shove var(--m2) var(--ease); }
+@keyframes shove { 30% { transform: translateX(-3px); } 60% { transform: translateX(3px); } }
+
+.turn-banner { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; opacity: 0; }
+.turn-banner.show { animation: banner 1.1s var(--ease); }
+.turn-banner span { font-family: var(--serif); font-size: clamp(22px, 7vw, 40px); color: var(--ivory); text-shadow: 0 2px 20px #000; background: rgba(10,12,16,.55); padding: 8px 22px; border-radius: 10px; border: 1px solid var(--gold-dim); }
+.turn-banner.rival span { color: #c98d82; }
+@keyframes banner { 0% { opacity: 0; } 20%, 70% { opacity: 1; } 100% { opacity: 0; } }

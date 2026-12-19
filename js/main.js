@@ -1,7 +1,16 @@
-import { init } from './ui.js';
-import { initPWA } from './pwa.js';
+// Boot: wire the menu and global controls, then show the menu.
+import { showMenu, startGame, resumeGame, openCodex, openHowTo } from './ui.js';
 
-initPWA();
+const $ = id => document.getElementById(id);
+$('btn-new').addEventListener('click', () => startGame());
+$('btn-continue').addEventListener('click', () => resumeGame());
+$('btn-howto').addEventListener('click', openHowTo);
+$('btn-codex').addEventListener('click', openCodex);
+$('btn-codex-game').addEventListener('click', openCodex);
+$('btn-menu-game').addEventListener('click', showMenu);
+$('dlg-close').addEventListener('click', () => $('dlg').close());
+$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
 
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-else init();
+showMenu();
+import * as UI from './ui.js';
+window.__pp = UI;
